@@ -78,7 +78,7 @@ $is_tag = is_tag();
 
 <div class="studio-header-bar">
     <div class="ascii-title" tabindex="0" style="cursor:pointer;">
-        <?php include get_stylesheet_directory() . '/svg-logo-studio.php'; ?>
+        <?php include get_stylesheet_directory() . '/svg-logo-bam.php'; ?>
     </div>
 </div>
 
@@ -89,11 +89,11 @@ $is_tag = is_tag();
 </div>
 <div class="about-expander" id="about-expander">
     <div class="about-content">
-            <p>Studio Data is the practice of Christopher Bamborough, a designer, researcher and writer of the built environment.
+            <p>Dr Christopher Bamborough is a designer, researcher and writer working in the Built Environment.
         <?php if ($is_studio): ?>
             <p>The index view catalogues all his work. Use the search and filter functions to navigate through different types of projects.</p>
         <?php elseif ($is_arena): ?>
-            <p>Images and text describing Christopher practice, updated regularly.</p>
+            <p>A regularly updated image and text feed documenting Christopher's practice, using <a href="https://www.are.na/christopher-bamborough" target="_blank" rel="noopener noreferrer">Are.na</a>.</p>
         <?php elseif ($is_arenadata): ?>
             <p>Data and research materials organized and collected from various sources. Content includes links, texts, and references related to digital culture.</p>
         <?php elseif ($is_writing): ?>
