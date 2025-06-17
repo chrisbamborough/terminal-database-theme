@@ -54,10 +54,13 @@ jQuery(document).ready(function ($) {
     }
   }
 
-  // Load ticker feed
+  // Load ticker feed - get most recent block first
   function loadTickerFeed(channelSlug) {
     return new Promise((resolve, reject) => {
-      fetch(`https://api.are.na/v2/channels/${channelSlug}?per=10`)
+      // Use sort=position&direction=desc to get newest first, only need 1 block
+      fetch(
+        `https://api.are.na/v2/channels/${channelSlug}?per=1&sort=position&direction=desc`
+      )
         .then((response) => {
           if (!response.ok) {
             throw new Error("Network response was not ok");
@@ -65,6 +68,13 @@ jQuery(document).ready(function ($) {
           return response.json();
         })
         .then((data) => {
+          console.log("Ticker API - most recent block:", {
+            channel: data.title,
+            block_id: data.contents[0]?.id,
+            created_at: data.contents[0]?.created_at,
+            title: data.contents[0]?.title,
+            description: data.contents[0]?.description,
+          });
           displayTickerContent(data);
           resolve(data);
         })
@@ -79,7 +89,7 @@ jQuery(document).ready(function ($) {
     });
   }
 
-  // Display ticker content
+  // Display ticker content - simplified since we get newest first
   function displayTickerContent(data) {
     const tickerText = $("#arena-ticker-text");
 
@@ -88,18 +98,15 @@ jQuery(document).ready(function ($) {
       return;
     }
 
-    // Get the most recent blocks (they come in chronological order, so reverse to get newest first)
-    const recentBlocks = data.contents.slice().reverse();
+    // Get the first (and only/newest) block
+    const recentBlock = data.contents[0];
 
-    // Find the most recent block with content
-    const recentBlock = recentBlocks.find(
-      (block) =>
-        block.description ||
-        block.title ||
-        (block.content && block.class === "Text")
-    );
-
-    if (recentBlock) {
+    if (
+      recentBlock &&
+      (recentBlock.description ||
+        recentBlock.title ||
+        (recentBlock.content && recentBlock.class === "Text"))
+    ) {
       let tickerContent = "";
 
       if (recentBlock.description) {
