@@ -28,10 +28,14 @@ jQuery(document).ready(function ($) {
       if (tickerContainer.length) {
         // Always use the ticker's own data-channel attribute
         const tickerChannelSlug =
-          tickerContainer.data("channel") || "photo-album-v7neum9xvi4";
+          tickerContainer.data("channel") || "journal-1ba-xnkifpm";
         console.log("Loading ticker feed:", tickerChannelSlug);
-        await loadTickerFeed(tickerChannelSlug);
-        console.log("Ticker feed loaded successfully");
+        try {
+          await loadTickerFeed(tickerChannelSlug);
+          console.log("Ticker feed loaded successfully");
+        } catch (tickerError) {
+          console.error("Ticker feed failed:", tickerError);
+        }
       }
 
       // Load the imgexhaust feed independently (for writing page)
@@ -41,13 +45,34 @@ jQuery(document).ready(function ($) {
         if (imgChannelSlug) {
           console.log("Loading imgexhaust feed:", imgChannelSlug);
           console.log("Imgexhaust container found:", imgexhaustContainer);
-          await loadImgexhaustFeed(imgChannelSlug);
-          console.log("Imgexhaust feed loaded successfully");
+          try {
+            await loadImgexhaustFeed(imgChannelSlug);
+            console.log("Imgexhaust feed loaded successfully");
+          } catch (imgexhaustError) {
+            console.error("Imgexhaust feed failed:", imgexhaustError);
+          }
         } else {
           console.log("No imgexhaust channel slug found");
         }
       } else {
         console.log("No imgexhaust container found");
+      }
+
+      // Load the featured arena card for the writing page's visual blog column
+      const featuredArenaContainer = $("#featured-arena-feed");
+      if (featuredArenaContainer.length) {
+        const featuredChannelSlug = featuredArenaContainer.data("channel");
+        if (featuredChannelSlug) {
+          console.log("Loading featured arena feed:", featuredChannelSlug);
+          try {
+            await loadFeaturedArenaFeed(featuredChannelSlug);
+            console.log("Featured arena feed loaded successfully");
+          } catch (featuredArenaError) {
+            console.error("Featured arena feed failed:", featuredArenaError);
+          }
+        } else {
+          console.log("No featured arena channel slug found");
+        }
       }
     } catch (error) {
       console.error("Error initializing arena feeds:", error);
@@ -57,9 +82,9 @@ jQuery(document).ready(function ($) {
   // Load ticker feed - get most recent block first
   function loadTickerFeed(channelSlug) {
     return new Promise((resolve, reject) => {
-      // Use sort=position&direction=desc to get newest first, only need 1 block
+      // Fetch enough blocks to determine the newest one locally.
       fetch(
-        `https://api.are.na/v2/channels/${channelSlug}?per=1&sort=position&direction=desc`
+        `https://api.are.na/v2/channels/${channelSlug}?per=100`
       )
         .then((response) => {
           if (!response.ok) {
@@ -68,14 +93,29 @@ jQuery(document).ready(function ($) {
           return response.json();
         })
         .then((data) => {
+          const recentBlock = (data.contents || []).reduce((newestBlock, currentBlock) => {
+            if (!newestBlock) {
+              return currentBlock;
+            }
+
+            const newestTimestamp = new Date(
+              newestBlock.updated_at || newestBlock.added_to_at || newestBlock.created_at || 0
+            ).getTime();
+            const currentTimestamp = new Date(
+              currentBlock.updated_at || currentBlock.added_to_at || currentBlock.created_at || 0
+            ).getTime();
+
+            return currentTimestamp > newestTimestamp ? currentBlock : newestBlock;
+          }, null);
+
           console.log("Ticker API - most recent block:", {
             channel: data.title,
-            block_id: data.contents[0]?.id,
-            created_at: data.contents[0]?.created_at,
-            title: data.contents[0]?.title,
-            description: data.contents[0]?.description,
+            block_id: recentBlock?.id,
+            created_at: recentBlock?.created_at,
+            title: recentBlock?.title,
+            description: recentBlock?.description,
           });
-          displayTickerContent(data);
+          displayTickerContent(data, recentBlock);
           resolve(data);
         })
         .catch((error) => {
@@ -90,7 +130,7 @@ jQuery(document).ready(function ($) {
   }
 
   // Display ticker content - simplified since we get newest first
-  function displayTickerContent(data) {
+  function displayTickerContent(data, recentBlock) {
     const tickerText = $("#arena-ticker-text");
 
     if (!data || !data.contents || data.contents.length === 0) {
@@ -98,23 +138,22 @@ jQuery(document).ready(function ($) {
       return;
     }
 
-    // Get the first (and only/newest) block
-    const recentBlock = data.contents[0];
+    const blockToDisplay = recentBlock || data.contents[0];
 
     if (
-      recentBlock &&
-      (recentBlock.description ||
-        recentBlock.title ||
-        (recentBlock.content && recentBlock.class === "Text"))
+      blockToDisplay &&
+      (blockToDisplay.description ||
+        blockToDisplay.title ||
+        (blockToDisplay.content && blockToDisplay.class === "Text"))
     ) {
       let tickerContent = "";
 
-      if (recentBlock.description) {
-        tickerContent = recentBlock.description;
-      } else if (recentBlock.title) {
-        tickerContent = recentBlock.title;
-      } else if (recentBlock.content && recentBlock.class === "Text") {
-        tickerContent = recentBlock.content.substring(0, 100) + "...";
+      if (blockToDisplay.description) {
+        tickerContent = blockToDisplay.description;
+      } else if (blockToDisplay.title) {
+        tickerContent = blockToDisplay.title;
+      } else if (blockToDisplay.content && blockToDisplay.class === "Text") {
+        tickerContent = blockToDisplay.content.substring(0, 100) + "...";
       }
 
       tickerText.text(`Latest from Are.na: ${tickerContent}`);
@@ -193,6 +232,89 @@ jQuery(document).ready(function ($) {
               </div>
             </div>
           `);
+          reject(error);
+        });
+    });
+  }
+
+  // Load featured arena feed for the writing page's visual blog column
+  function loadFeaturedArenaFeed(channelSlug) {
+    const container = $("#featured-arena-feed");
+
+    console.log("Starting featured arena load with channel:", channelSlug);
+
+    return new Promise((resolve, reject) => {
+      container.html(
+        '<a class="featured-post" href="/arena/"><div class="post-content"><h3 class="post-title">Loading latest from Are.na...</h3></div></a>'
+      );
+
+      const apiUrl = `https://api.are.na/v2/channels/${channelSlug}?per=100`;
+
+      fetch(apiUrl)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          }
+          return response.json();
+        })
+        .then((data) => {
+          if (!data || !data.contents || data.contents.length === 0) {
+            container.html(
+              '<div class="featured-post"><div class="post-content"><p>No arena content available.</p></div></div>'
+            );
+            resolve(data);
+            return;
+          }
+
+          const latestBlock = data.contents.reduce((newestBlock, currentBlock) => {
+            if (!newestBlock) {
+              return currentBlock;
+            }
+
+            const newestTimestamp = new Date(
+              newestBlock.updated_at || newestBlock.added_to_at || newestBlock.created_at || 0
+            ).getTime();
+            const currentTimestamp = new Date(
+              currentBlock.updated_at || currentBlock.added_to_at || currentBlock.created_at || 0
+            ).getTime();
+
+            return currentTimestamp > newestTimestamp ? currentBlock : newestBlock;
+          }, null);
+          const arenaBlockUrl = `https://www.are.na/block/${latestBlock.id}`;
+          const imageUrl = latestBlock.image?.large?.url || latestBlock.image?.display?.url || "";
+
+          let excerptText = "Recent addition to the arena feed.";
+          if (latestBlock.description_html) {
+            excerptText = latestBlock.description_html.replace(/<[^>]+>/g, " ");
+          } else if (latestBlock.content) {
+            excerptText = latestBlock.content;
+          }
+
+          const formattedDate = latestBlock.created_at
+            ? new Date(latestBlock.created_at).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "2-digit",
+              }).replace("/", "-")
+            : "—";
+
+          const blockHtml = `
+            <div class="featured-post">
+              ${imageUrl ? `<div class="post-image"><a href="${arenaBlockUrl}" target="_blank" rel="noopener noreferrer"><img src="${imageUrl}" alt="${latestBlock.title || "Arena block"}"></a></div>` : ""}
+              <div class="post-content">
+                <h3 class="post-title"><a href="${arenaBlockUrl}" target="_blank" rel="noopener noreferrer">${latestBlock.title || "Untitled"}</a></h3>
+                <div class="post-excerpt">${excerptText.replace(/\s+/g, " ").trim().substring(0, 160)}${excerptText.length > 160 ? "..." : ""}</div>
+                <div class="post-date">${formattedDate}</div>
+              </div>
+            </div>
+          `;
+
+          container.html(blockHtml);
+          resolve(data);
+        })
+        .catch((error) => {
+          container.html(
+            '<a class="featured-post" href="/arena/"><div class="post-content"><p>Arena feed temporarily unavailable.</p></div></a>'
+          );
           reject(error);
         });
     });

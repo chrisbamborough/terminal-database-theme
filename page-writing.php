@@ -24,20 +24,40 @@
     
     <!-- Page Content -->
     <div class="page-content" id="writing-content">
+        <?php
+        // Build the writing category list once so the preview box and the collection stay aligned.
+        $writing_cat = get_category_by_slug('writing');
+        $writing_cat_ids = array();
+
+        if ($writing_cat) {
+            $writing_cat_ids[] = $writing_cat->term_id;
+
+            $child_cats = get_categories(array(
+                'child_of' => $writing_cat->term_id,
+                'hide_empty' => false
+            ));
+
+            foreach ($child_cats as $child_cat) {
+                $writing_cat_ids[] = $child_cat->term_id;
+            }
+        }
+        ?>
         <div class="writing-grid">
             <!-- Articles Column -->
             <div class="writing-column">
-                <h2 class="column-header"><a href="<?php echo esc_url(get_category_link(get_cat_ID('article'))); ?>">latest writing/</a></h2>
+                <h2 class="column-header"><a href="#writing-collection">latest writing/</a></h2>
                 <div class="column-content">
                     <?php
-                    $articles = new WP_Query(array(
-                        'category_name' => 'article',
+                    $latest_writing = new WP_Query(array(
+                        'category__in' => $writing_cat_ids,
                         'posts_per_page' => 1,
-                        'post_status' => 'publish'
+                        'post_status' => 'publish',
+                        'orderby' => 'date',
+                        'order' => 'DESC'
                     ));
                     
-                    if ($articles->have_posts()) :
-                        while ($articles->have_posts()) : $articles->the_post();
+                    if ($latest_writing->have_posts()) :
+                        while ($latest_writing->have_posts()) : $latest_writing->the_post();
                     ?>
                         <div class="featured-post">
                             <?php if (has_post_thumbnail()) : ?>
@@ -72,83 +92,13 @@
             <div class="writing-column">
                 <h2 class="column-header"><a href="<?php echo esc_url(home_url('/arena/')); ?>">visual blog/</a></h2>
                 <div class="column-content">
-                    <?php
-                    // Get arena feed data directly from API
-                    $channel_slug = 'photo-album-v7neum9xvi4'; // Use the same channel as your arena page
-                    $api_url = "https://api.are.na/v2/channels/{$channel_slug}";
-                    
-                    $response = wp_remote_get($api_url);
-                    
-                    if (!is_wp_error($response) && wp_remote_retrieve_response_code($response) === 200) {
-                        $body = wp_remote_retrieve_body($response);
-                        $data = json_decode($body, true);
-                        
-                        if ($data && isset($data['contents']) && !empty($data['contents'])) {
-                            // Get the most recent block (last in the array)
-                            $latest_block = end($data['contents']); // Changed from $data['contents'][0]
-                    ?>
-                        <div class="featured-post">
-                            <?php if (isset($latest_block['image']) && $latest_block['image']): ?>
-                                <div class="post-image">
-                                    <img src="<?php echo esc_url($latest_block['image']['large']['url']); ?>" alt="<?php echo esc_attr($latest_block['title'] ?? 'Arena block'); ?>">
-                                </div>
-                            <?php endif; ?>
-                            <div class="post-content">
-                                <h3 class="post-title"><?php echo esc_html($latest_block['title'] ?? 'Untitled'); ?></h3>
-                                <div class="post-excerpt">
-                                    <?php 
-                                    if (isset($latest_block['description_html']) && $latest_block['description_html']) {
-                                        echo wp_trim_words(strip_tags($latest_block['description_html']), 20, '...');
-                                    } elseif (isset($latest_block['content']) && $latest_block['content']) {
-                                        echo wp_trim_words(strip_tags($latest_block['content']), 20, '...');
-                                    } else {
-                                        echo 'Recent addition to the arena feed.';
-                                    }
-                                    ?>
-                                </div>
-                                <div class="post-date">
-                                    <?php 
-                                    if (isset($latest_block['created_at'])) {
-                                        echo date('Y-m', strtotime($latest_block['created_at']));
-                                    }
-                                    ?>
-                                </div>
-                            </div>
+                    <a class="featured-post featured-arena-post" id="featured-arena-feed" data-channel="journal-1ba-xnkifpm" href="<?php echo esc_url(home_url('/arena/')); ?>">
+                        <div class="post-content">
+                            <h3 class="post-title">Loading latest from Are.na...</h3>
+                            <div class="post-excerpt">Opening the visual blog feed.</div>
+                            <div class="post-date">—</div>
                         </div>
-                    <?php
-                        } else {
-                            echo '<div class="featured-post"><div class="post-content"><p>No arena content available.</p></div></div>';
-                        }
-                    } else {
-                        // Fallback to any recent post if arena API fails
-                        $recent_posts = new WP_Query(array(
-                            'posts_per_page' => 1,
-                            'post_status' => 'publish'
-                        ));
-                        
-                        if ($recent_posts->have_posts()) :
-                            while ($recent_posts->have_posts()) : $recent_posts->the_post();
-                    ?>
-                        <div class="featured-post">
-                            <?php if (has_post_thumbnail()) : ?>
-                                <div class="post-image">
-                                    <?php the_post_thumbnail('medium'); ?>
-                                </div>
-                            <?php endif; ?>
-                            <div class="post-content">
-                                <h3 class="post-title"><?php the_title(); ?></h3>
-                                <div class="post-excerpt">
-                                    <?php the_excerpt(); ?>
-                                </div>
-                                <div class="post-date"><?php echo get_the_date('Y-m'); ?></div>
-                            </div>
-                        </div>
-                    <?php
-                            endwhile;
-                        endif;
-                        wp_reset_postdata();
-                    }
-                    ?>
+                    </a>
                 </div>
                 <div class="column-footer">
                     <a href="<?php echo esc_url(home_url('/arena/')); ?>" class="view-all-link">Explore the blog/</a>
@@ -157,7 +107,7 @@
 
             <!-- Imgexhaust Column -->
             <div class="writing-column">
-                <h2 class="column-header"><a href="#">curated data/</a></h2>
+                <h2 class="column-header"><a href="<?php echo esc_url(home_url('/arenadata/')); ?>">curated data/</a></h2>
                 <div class="column-content">
                     <div class="imgexhaust-posts" id="imgexhaust-feed" data-channel="data-1yesrmpc-ko">
                         <!-- Fallback content -->
@@ -181,22 +131,6 @@
             <h2 class="section-header">Writing Collection</h2>
             <div class="writing-posts-grid">
                 <?php
-                // Get the writing category and its children
-                $writing_cat = get_category_by_slug('writing');
-                $writing_cat_ids = array();
-                
-                if ($writing_cat) {
-                    $writing_cat_ids[] = $writing_cat->term_id;
-                    // Get child categories
-                    $child_cats = get_categories(array(
-                        'child_of' => $writing_cat->term_id,
-                        'hide_empty' => false
-                    ));
-                    foreach ($child_cats as $child_cat) {
-                        $writing_cat_ids[] = $child_cat->term_id;
-                    }
-                }
-                
                 // Query all posts in writing category and its children
                 $writing_posts = new WP_Query(array(
                     'category__in' => $writing_cat_ids,

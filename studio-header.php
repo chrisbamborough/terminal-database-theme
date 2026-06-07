@@ -72,7 +72,7 @@ $is_tag = is_tag();
 
 <div class="arena-ticker" onclick="window.location.href='<?php echo esc_url(home_url('/arena/')); ?>'" style="cursor: pointer;">
     <div class="ticker-content">
-        <span class="ticker-text" id="arena-ticker-text" data-channel="photo-album-v7neum9xvi4">Loading latest from Are.na...</span>
+        <span class="ticker-text" id="arena-ticker-text" data-channel="journal-1ba-xnkifpm">Loading latest from Are.na...</span>
     </div>
 </div>
 
