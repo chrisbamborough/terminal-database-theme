@@ -1,68 +1,27 @@
-const root = document.getElementById('research-os-network');
-const dataNode = document.getElementById('td-garden-graph');
-if (root && dataNode) {
-  let graph = { nodes: [], edges: [] };
-  try { graph = JSON.parse(dataNode.textContent); } catch (_) { graph = { nodes: [], edges: [] }; }
-  const fallback = root.querySelector('.research-os-network__fallback');
-  const dialog = root.querySelector('#research-os-dialog');
-  let previousFocus = null;
-  const open = (kind, data, source, target) => {
-    previousFocus = document.activeElement;
-    dialog.querySelector('[data-type]').textContent = kind === 'edge' ? (data.type === 'membership' ? 'ARE.NA CURATION' : 'APPROVED TYPED RELATIONSHIP') : String(data.type || 'Research record').toUpperCase();
-    dialog.querySelector('[data-title]').textContent = data.title || data.label || data.predicate || 'Connection';
-    dialog.querySelector('[data-description]').textContent = data.description || (data.type === 'membership' ? 'This records Are.na curation and does not assert a research relationship.' : '');
-    dialog.querySelector('[data-connection]').textContent = kind === 'edge' ? `${source} → ${data.label || data.predicate || data.type} → ${target}` : '';
-    const link = dialog.querySelector('[data-href]');
-    if (kind === 'node' && data.href) { link.href = data.href; link.hidden = false; }
-    else { link.removeAttribute('href'); link.hidden = true; }
-    dialog.hidden = false;
-    dialog.querySelector('[data-close]:not(.research-os-dialog__backdrop)').focus();
-  };
-  const close = () => { dialog.hidden = true; if (previousFocus) previousFocus.focus(); };
-  dialog.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', close));
-  dialog.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
-  if (!graph.nodes?.length) { fallback.hidden = false; }
-  else {
-    import('https://cdn.jsdelivr.net/npm/three@0.180.0/+esm').then(async THREE => {
-      const { OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js/+esm');
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(55, root.clientWidth / root.clientHeight, .1, 3000);
-      camera.position.z = 520;
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      root.prepend(renderer.domElement);
-      const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.minDistance = 100; controls.maxDistance = 1300;
-      const nodes = graph.nodes.map((data, index) => {
-        const mesh = new THREE.Mesh(new THREE.SphereGeometry(data.type === 'paper' ? 10 : 7, 20, 16), new THREE.MeshBasicMaterial({ color: data.type === 'paper' ? 0x181818 : 0x777777 }));
-        const angle = index * Math.PI * (3 - Math.sqrt(5)); const radius = 70 + index * 5;
-        mesh.position.set(Number(data.x) || Math.cos(angle) * radius, Number(data.y) || Math.sin(angle) * radius * .65, Number(data.z) || (index % 7 - 3) * 24);
-        mesh.userData = { data }; scene.add(mesh); return mesh;
-      });
-      const byId = new Map(nodes.map(node => [String(node.userData.data.id), node]));
-      const edges = graph.edges.map(data => { const source = byId.get(String(data.source)), target = byId.get(String(data.target)); if (!source || !target) return null;
-        const geometry = new THREE.BufferGeometry().setFromPoints([source.position, target.position]);
-        const material = data.type === 'membership' ? new THREE.LineDashedMaterial({ color: 0x999999, transparent: true, opacity: .75, dashSize: 5, gapSize: 4 }) : new THREE.LineBasicMaterial({ color: 0x333333, transparent: true, opacity: .75 });
-        const line = new THREE.Line(geometry, material); if (data.type === 'membership') line.computeLineDistances();
-        line.userData = { data, source, target }; scene.add(line); return line;
-      }).filter(Boolean);
-      const resize = () => { const width = root.clientWidth, height = root.clientHeight; camera.aspect = width / Math.max(height, 1); camera.updateProjectionMatrix(); renderer.setSize(width, height); };
-      new ResizeObserver(resize).observe(root); resize();
-      const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3(); ray.params.Line.threshold = 5;
-      let dragged = null, moved = false;
-      const pick = (event, objects) => { const rect = renderer.domElement.getBoundingClientRect(); pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1); ray.setFromCamera(pointer, camera); return ray.intersectObjects(objects)[0]; };
-      renderer.domElement.addEventListener('pointerdown', event => { const match = pick(event, nodes); moved = false; if (match) { dragged = match.object; controls.enabled = false; plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), dragged.position); renderer.domElement.setPointerCapture(event.pointerId); } });
-      renderer.domElement.addEventListener('pointermove', event => {
-        if (dragged) {
-          if (ray.ray.intersectPlane(plane, hit)) { if (hit.distanceTo(dragged.position) > 1) moved = true; dragged.position.copy(hit); edges.forEach(edge => edge.geometry.setFromPoints([edge.userData.source.position, edge.userData.target.position])); }
-          return;
-        }
-        const hovered = pick(event, nodes)?.object || null;
-        nodes.forEach(node => { node.material.opacity = hovered && node !== hovered ? .22 : 1; node.material.transparent = Boolean(hovered && node !== hovered); });
-        edges.forEach(edge => { const connected = !hovered || edge.userData.source === hovered || edge.userData.target === hovered; edge.material.opacity = connected ? .75 : .08; });
-        renderer.domElement.style.cursor = hovered ? 'pointer' : 'grab';
-      });
-      renderer.domElement.addEventListener('pointerup', event => { if (dragged) { if (!moved) open('node', dragged.userData.data); dragged = null; controls.enabled = true; renderer.domElement.releasePointerCapture(event.pointerId); return; } const node = pick(event, nodes); if (node) open('node', node.object.userData.data); else { const edge = pick(event, edges); if (edge) open('edge', edge.object.userData.data, edge.object.userData.source.userData.data.title, edge.object.userData.target.userData.data.title); } });
-      (function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); })();
-    }).catch(() => { fallback.hidden = false; fallback.textContent = 'The interactive graph could not load. Browse the cached literature and topic indexes above.'; });
-  }
-}
+const host=document.getElementById('network'),dataNode=document.getElementById('td-garden-graph');
+if(host&&dataNode){let graph={nodes:[],edges:[]};try{graph=JSON.parse(dataNode.textContent)}catch(_){}
+const labels=document.getElementById('network-labels'),popup=document.getElementById('network-popup'),fallback=document.getElementById('network-fallback');
+const pType=document.getElementById('popup-type'),pTitle=document.getElementById('popup-title'),pDescription=document.getElementById('popup-description'),pConnection=document.getElementById('popup-connection'),pLink=document.getElementById('popup-link');
+if(!graph.nodes?.length)fallback.hidden=false;else Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.180.0/+esm'),import('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js/+esm')]).then(([THREE,{OrbitControls}])=>{
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xffffff);const camera=new THREE.PerspectiveCamera(48,1,.1,3000);camera.position.set(0,0,420);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.domElement.setAttribute('aria-hidden','true');host.prepend(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=90;controls.maxDistance=900;
+const colours={paper:0x111111,topic:0xffcb45,entity:0x969696},nodeGroup=new THREE.Group(),edgeGroup=new THREE.Group();scene.add(edgeGroup,nodeGroup);
+const nodes=new Map(),clickable=[],clickableEdges=[],title=n=>n?.title||n?.label||n?.id||'',edgeLabel=e=>e.label||e.predicate||e.type;
+function close(){popup.hidden=true}function showNode(item){pType.textContent=item.type==='paper'?'Literature note':item.type;pTitle.textContent=title(item);pDescription.textContent=item.description||'Approved public research record.';pConnection.hidden=true;pLink.hidden=!item.href;pLink.href=item.href||'#';popup.hidden=false}
+function showEdge(item){const source=graph.nodes.find(n=>String(n.id)===String(item.source)),target=graph.nodes.find(n=>String(n.id)===String(item.target));pType.textContent=item.type==='membership'?'Curated topic membership':'Approved typed relationship';pTitle.textContent=edgeLabel(item);pDescription.textContent=item.description||(item.type==='membership'?'This edge records Are.na curation and ordering. It is not a factual relationship inferred from the research.':'This edge is an explicitly approved relationship from the local research graph.');pConnection.textContent=`${title(source)||item.source} → ${edgeLabel(item)} → ${title(target)||item.target}`;pConnection.hidden=false;pLink.hidden=true;popup.hidden=false}
+document.getElementById('popup-close').addEventListener('click',close);document.getElementById('popup-backdrop').addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const golden=Math.PI*(3-Math.sqrt(5));graph.nodes.forEach((item,index)=>{const radius=Math.max(75,34*Math.sqrt(graph.nodes.length)),y=graph.nodes.length===1?0:1-index/(graph.nodes.length-1)*2,ring=Math.sqrt(Math.max(0,1-y*y)),theta=golden*index;
+const mesh=new THREE.Mesh(new THREE.SphereGeometry(item.type==='topic'?10:7.5,24,16),new THREE.MeshBasicMaterial({color:colours[item.type]??colours.entity}));mesh.position.set(Math.cos(theta)*ring*radius,y*radius,Math.sin(theta)*ring*radius);mesh.userData=item;nodeGroup.add(mesh);clickable.push(mesh);
+const label=document.createElement('button');label.type='button';label.className=`node-label ${item.type}`;label.textContent=title(item);label.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();beginDrag(mesh,e,label)});labels.appendChild(label);nodes.set(String(item.id),{mesh,label})});
+graph.edges.forEach(item=>{const source=nodes.get(String(item.source))?.mesh,target=nodes.get(String(item.target))?.mesh;if(!source||!target)return;const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([source.position,target.position]),new THREE.LineBasicMaterial({color:item.type==='membership'?0xb5a36a:0x111111,transparent:true,opacity:.55}));line.userData=item;edgeGroup.add(line);clickableEdges.push(line)});
+const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();ray.params.Line.threshold=5;function pointRay(e){const box=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-box.left)/box.width*2-1;pointer.y=-(e.clientY-box.top)/box.height*2+1;ray.setFromCamera(pointer,camera)}function locateNode(e){pointRay(e);return ray.intersectObjects(clickable,false)[0]?.object}function locateEdge(e){pointRay(e);return ray.intersectObjects(clickableEdges,false)[0]?.object}
+function updateEdges(){clickableEdges.forEach(line=>{const source=nodes.get(String(line.userData.source))?.mesh,target=nodes.get(String(line.userData.target))?.mesh;if(source&&target){line.geometry.setFromPoints([source.position,target.position]);line.geometry.attributes.position.needsUpdate=true}})}
+const plane=new THREE.Plane(),dragPoint=new THREE.Vector3(),worldPosition=new THREE.Vector3();let dragged=null,pointerStart=null,captureTarget=null,moved=false;
+function beginDrag(node,e,target){dragged=node;pointerStart={x:e.clientX,y:e.clientY,edge:null};captureTarget=target;moved=false;controls.enabled=false;node.getWorldPosition(worldPosition);plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()),worldPosition);target.setPointerCapture?.(e.pointerId);document.body.classList.add('dragging-node')}
+renderer.domElement.addEventListener('pointerdown',e=>{const hit=locateNode(e);pointerStart={x:e.clientX,y:e.clientY,edge:hit?null:locateEdge(e)};moved=false;if(hit)beginDrag(hit,e,renderer.domElement)});
+renderer.domElement.addEventListener('pointermove',e=>{if(dragged)return;const hit=locateNode(e),edge=hit?null:locateEdge(e);renderer.domElement.style.cursor=hit||edge?'pointer':'grab';clickable.forEach(mesh=>mesh.scale.setScalar(mesh===hit?1.65:1));clickableEdges.forEach(line=>line.material.opacity=line===edge?1:.55)});
+window.addEventListener('pointermove',e=>{if(!dragged)return;moved||=Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>3;pointRay(e);if(ray.ray.intersectPlane(plane,dragPoint)){nodeGroup.worldToLocal(dragPoint);dragged.position.copy(dragPoint);updateEdges()}});
+window.addEventListener('pointerup',e=>{const selected=dragged,edge=pointerStart?.edge;if(dragged){if(captureTarget?.hasPointerCapture?.(e.pointerId))captureTarget.releasePointerCapture(e.pointerId);dragged=null;controls.enabled=true;captureTarget=null;document.body.classList.remove('dragging-node')}if(!moved&&selected)showNode(selected.userData);else if(!moved&&edge)showEdge(edge.userData);pointerStart=null});
+function resize(){const width=host.clientWidth,height=host.clientHeight;renderer.setSize(width,height,false);camera.aspect=width/Math.max(height,1);camera.updateProjectionMatrix()}function animate(){requestAnimationFrame(animate);controls.update();if(!dragged&&popup.hidden)nodeGroup.rotation.y+=.00035;edgeGroup.rotation.y=nodeGroup.rotation.y;const width=host.clientWidth,height=host.clientHeight;nodes.forEach(({mesh,label})=>{const point=mesh.position.clone().applyAxisAngle(new THREE.Vector3(0,1,0),nodeGroup.rotation.y).project(camera);label.style.transform=`translate(-50%,-50%) translate(${(point.x*.5+.5)*width}px,${(-point.y*.5+.5)*height}px)`;label.style.opacity=point.z<1?'1':'0'});renderer.render(scene,camera)}new ResizeObserver(resize).observe(host);resize();animate()
+}).catch(()=>{fallback.hidden=false;fallback.textContent='The interactive graph could not load. Browse the cached literature and topic indexes.'})}

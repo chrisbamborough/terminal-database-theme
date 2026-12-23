@@ -8,7 +8,7 @@
 
 if (!defined('ABSPATH')) { exit; }
 
-define('TD_GARDEN_VERSION', '0.2.1');
+define('TD_GARDEN_VERSION', '0.3.0');
 define('TD_GARDEN_SETTINGS', 'td_garden_settings');
 define('TD_GARDEN_ARENA_SNAPSHOT', 'td_garden_arena_snapshot');
 define('TD_GARDEN_PUBLIC_GRAPH', 'td_garden_public_graph');
@@ -501,16 +501,14 @@ function td_garden_shortcode() {
     $graph = td_garden_public_graph();
     $sync = get_option(TD_GARDEN_SYNC_STATUS, array());
     ob_start(); ?>
-    <section class="td-garden" aria-labelledby="td-garden-title">
-      <div id="research-os-network" class="research-os-network" aria-label="Interactive research network">
-        <div class="td-garden__overlay"><header class="td-garden__intro"><p class="td-garden__eyebrow">RESEARCH / DIGITAL GARDEN</p><h1 id="td-garden-title">A garden of research</h1></header>
-          <nav class="td-garden__nav" aria-label="Garden indexes"><a href="<?php echo esc_url(get_post_type_archive_link('literature_note')); ?>">Literature index</a><a href="<?php echo esc_url(get_post_type_archive_link('research_topic')); ?>">Topic index</a></nav>
-          <div class="td-garden__legend"><span><i class="td-garden__dot td-garden__dot--literature"></i>Literature</span><span><i class="td-garden__dot td-garden__dot--topic"></i>Topic</span><span>Dashed: Are.na curation</span><span>Solid: approved relationship</span></div>
-        </div>
-        <p class="research-os-network__fallback" hidden>The graph snapshot is empty or unavailable. Use the literature and topic indexes above.</p>
-        <div class="research-os-network__status"><strong><?php echo esc_html(count($graph['nodes'])); ?> NODES · <?php echo esc_html(count($graph['edges'])); ?> CONNECTIONS</strong><small>DRAG A NODE TO ARRANGE · DRAG SPACE TO ORBIT · SCROLL TO ZOOM</small></div>
-        <div id="research-os-dialog" class="research-os-dialog" hidden><button class="research-os-dialog__backdrop" data-close aria-label="Close information dialog"></button><article role="dialog" aria-modal="true" aria-labelledby="td-garden-dialog-title"><button data-close aria-label="Close dialog">×</button><p data-type></p><h2 id="td-garden-dialog-title" data-title></h2><p data-description></p><p data-connection></p><p><a data-href hidden>Open full page</a></p></article></div>
-      </div>
+    <section class="td-garden" aria-label="Research garden network">
+      <main id="network" class="network-main" aria-label="Interactive research network">
+        <div id="network-labels" class="network-labels"></div>
+        <div class="network-intro"><span>RESEARCH GARDEN / NETWORK</span><strong><?php echo esc_html(sprintf('%02d NODES · %02d CONNECTIONS', count($graph['nodes']), count($graph['edges']))); ?></strong><small>DRAG A NODE TO ARRANGE · DRAG SPACE TO ORBIT · SCROLL TO ZOOM</small></div>
+        <nav class="network-legend" aria-label="Garden indexes and legend"><a href="<?php echo esc_url(get_post_type_archive_link('literature_note')); ?>"><i></i>Literature</a><a href="<?php echo esc_url(get_post_type_archive_link('research_topic')); ?>"><i class="topic-dot"></i>Topics</a><span><i class="entity-dot"></i>Entities</span></nav>
+        <p id="network-fallback" class="network-fallback" hidden>The graph snapshot is empty or unavailable. Browse the literature and topic indexes.</p>
+        <div id="network-popup" class="network-popup" hidden><button id="popup-backdrop" class="popup-backdrop" aria-label="Close information dialog"></button><article class="popup-panel" role="dialog" aria-modal="true" aria-labelledby="popup-title"><button id="popup-close" class="popup-close" aria-label="Close dialog">×</button><p id="popup-type"></p><h2 id="popup-title"></h2><p id="popup-description"></p><p id="popup-connection" class="popup-connection" hidden></p><p><a id="popup-link" hidden>Open full page</a></p></article></div>
+      </main>
       <script type="application/json" id="td-garden-graph"><?php echo wp_json_encode($graph, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
       <?php if (($sync['status'] ?? '') === 'error') : ?><p class="td-garden__cache-note">Showing the last cached garden snapshot.</p><?php endif; ?>
     </section>
