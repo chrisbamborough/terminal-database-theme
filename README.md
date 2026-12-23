@@ -43,6 +43,52 @@ The theme is designed to run inside a local WordPress site managed with [Local](
 - JavaScript files are stored in the `js/` directory.
 - Keep this repository inside `wp-content/themes`; do not replace WordPress core files.
 
+## Digital Garden integration
+
+The Digital Garden is a standalone theme feature. `functions.php` loads
+`research-os-garden/research-os-garden.php`; the page, archive, and detail
+templates all reuse `studio-header.php` as the only header.
+
+WordPress owns the hosted runtime and combines two cached sources:
+
+- Are.na supplies paper summaries, topic channels, membership, and ordering.
+- An approved public-graph import supplies database-only entities and typed
+  relationships.
+
+The visitor-facing page never contacts Are.na or a local Research_OS process.
+Manual and scheduled server-side refreshes store Are.na data as
+`literature_note` and `research_topic` posts plus a normalized snapshot in the
+WordPress database. The last successful cache remains public when a later
+refresh fails.
+
+Open **Appearance → Research Garden** to configure the Are.na root and Papers
+channels, select a refresh interval, run a manual refresh, inspect cache status,
+or upload an approved public graph JSON file. Private/closed channels can use a
+read-only token defined outside Git in `wp-config.php`:
+
+```php
+define('TD_GARDEN_ARENA_TOKEN', 'read-only-token');
+```
+
+The equivalent server environment variable is also supported. The token is
+used only in server-side requests and is never emitted to browser JavaScript.
+
+For automated approved-graph delivery, send an authenticated `PUT` request to:
+
+```text
+/wp-json/terminal-database/v1/research-garden/graph
+```
+
+See [docs/RESEARCH_GARDEN.md](docs/RESEARCH_GARDEN.md) for the source model,
+public graph envelope, hashing contract, refresh behavior, and deployment
+boundary.
+
+For local preview, assign the **Research Garden** page template to the garden
+page and place `[research_os_garden]` in its content (or leave content empty;
+the template renders the shortcode). Check the network, both indexes, a detail
+record, reciprocal topic/literature links, keyboard dialog behavior, and the
+graph fallback in the local site.
+
 ## Stopping the local site
 
 When finished, return to Local and click **Stop site**. The site and its database remain available for the next session.

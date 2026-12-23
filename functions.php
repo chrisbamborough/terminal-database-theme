@@ -17,6 +17,9 @@ function terminal_database_enqueue_styles() {
 }
 add_action('wp_enqueue_scripts', 'terminal_database_enqueue_styles');
 
+// Digital Garden is a theme feature; Arena_Wiki remains the research authority.
+require_once get_stylesheet_directory() . '/research-os-garden/research-os-garden.php';
+
 // Enqueue Adobe Typekit fonts
 function terminal_enqueue_typekit() {
     wp_enqueue_style('typekit', 'https://use.typekit.net/smy2pep.css', array(), null);

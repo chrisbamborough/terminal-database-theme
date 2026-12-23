@@ -7,6 +7,7 @@ $current_page = get_queried_object();
 $is_studio = is_page('studio');
 $is_arena = is_page('arena');
 $is_writing = is_page('writing');
+$is_garden = is_page('research-garden') || is_post_type_archive(array('literature_note', 'research_topic')) || is_singular(array('literature_note', 'research_topic'));
 $is_arenadata = is_page('arenadata');
 $is_single_post = is_single();
 $is_category = is_category();
@@ -32,6 +33,9 @@ $is_tag = is_tag();
         <span class="breadcrumb-separator"> > </span>
         <span class="breadcrumb-current">CURATED DATA</span>
         
+    <?php elseif ($is_garden): ?>
+        <span class="breadcrumb-separator"> > </span>
+        <span class="breadcrumb-current">RESEARCH GARDEN</span>
     <?php elseif ($is_writing): ?>
         <span class="breadcrumb-separator"> > </span>
         <a href="<?php echo esc_url(home_url('/studio/')); ?>" class="breadcrumb-link">STUDIO</a>
@@ -85,11 +89,12 @@ $is_tag = is_tag();
 <div class="studio-category-menu">
     <a href="<?php echo esc_url(home_url('/studio/')); ?>" class="studio-category-link">Index</a>
     <a href="<?php echo esc_url(home_url('/writing/')); ?>" class="studio-category-link">Writing</a>
+    <a href="<?php echo esc_url(home_url('/research-garden/')); ?>" class="studio-category-link">Research</a>
     <a href="#" class="studio-category-link about-link" id="about-trigger">About</a>
 </div>
 <div class="about-expander" id="about-expander">
     <div class="about-content">
-            <p>Dr Christopher Bamborough is a designer, researcher and writer working in the Built Environment.
+            <p>Dr Christopher Bamborough is a designer, researcher and writer working in the Built Environment.</p>
         <?php if ($is_studio): ?>
             <p>The index view catalogues all his work. Use the search and filter functions to navigate through different types of projects.</p>
         <?php elseif ($is_arena): ?>
@@ -99,7 +104,7 @@ $is_tag = is_tag();
         <?php elseif ($is_writing): ?>
             <p>Writing is a collection of articles, blog posts, and publications exploring digital culture and the built environment.</p>
         <?php else: ?>
-            <<p>The index view catalogues all his work. Use the search and filter functions to navigate through different types of projects.</p>
+            <p>The index view catalogues all his work. Use the search and filter functions to navigate through different types of projects.</p>
         <?php endif; ?>
                 <p>Contact or follow on <a href="https://www.linkedin.com/in/chrisbamborough/" target="_blank" rel="noopener noreferrer">LinkedIn</a>, 
                 <a href="https://bsky.app/profile/smthspce.bsky.social" target="_blank" rel="noopener noreferrer">BlueSky</a>,
