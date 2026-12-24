@@ -1,6 +1,10 @@
 /* Terminal styling */
+html,
 body {
-  background-color: #000;
+  background-color: #fff;
+}
+
+body {
   color: #111;
   font-family: "gridlite-pe-variable", sans-serif;
   font-variation-settings: "BACK" 1, "ELSH" 3, "RECT" 1, "wght" 900;
