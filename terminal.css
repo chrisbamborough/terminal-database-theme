@@ -4,6 +4,10 @@ body {
   background-color: #fff;
 }
 
+html {
+  color-scheme: light only;
+}
+
 body {
   color: #111;
   font-family: "gridlite-pe-variable", sans-serif;
