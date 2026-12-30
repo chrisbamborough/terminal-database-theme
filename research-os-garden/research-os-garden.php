@@ -504,8 +504,10 @@ function td_garden_shortcode() {
     <section class="td-garden" aria-label="Research garden network">
       <main id="network" class="network-main" aria-label="Interactive research network">
         <div id="network-labels" class="network-labels"></div>
-        <div class="network-intro"><span>RESEARCH GARDEN / NETWORK</span><strong><?php echo esc_html(sprintf('%02d NODES · %02d CONNECTIONS', count($graph['nodes']), count($graph['edges']))); ?></strong><small>DRAG A NODE TO ARRANGE · DRAG SPACE TO ORBIT · SCROLL TO ZOOM</small></div>
+        <div id="network-edge-labels" class="network-edge-labels" aria-hidden="true"></div>
+        <div class="network-intro"><span>RESEARCH GARDEN / NETWORK</span><strong><?php echo esc_html(sprintf('%02d NODES · %02d CONNECTIONS', count($graph['nodes']), count($graph['edges']))); ?></strong><small>SELECT A NODE TO FOCUS · DRAG TO ARRANGE · SCROLL TO ZOOM</small></div>
         <nav class="network-legend" aria-label="Garden indexes and legend"><a href="<?php echo esc_url(get_post_type_archive_link('literature_note')); ?>"><i></i>Literature</a><a href="<?php echo esc_url(get_post_type_archive_link('research_topic')); ?>"><i class="topic-dot"></i>Topics</a><span><i class="entity-dot"></i>Entities</span></nav>
+        <button id="network-reset" class="network-reset" type="button" hidden>Show entire network</button>
         <p id="network-fallback" class="network-fallback" hidden>The graph snapshot is empty or unavailable. Browse the literature and topic indexes.</p>
         <div id="network-popup" class="network-popup" hidden><button id="popup-backdrop" class="popup-backdrop" aria-label="Close information dialog"></button><article class="popup-panel" role="dialog" aria-modal="true" aria-labelledby="popup-title"><button id="popup-close" class="popup-close" aria-label="Close dialog">×</button><p id="popup-type"></p><h2 id="popup-title"></h2><p id="popup-description"></p><p id="popup-connection" class="popup-connection" hidden></p><p><a id="popup-link" hidden>Open full page</a></p></article></div>
       </main>
