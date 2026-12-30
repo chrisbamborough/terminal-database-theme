@@ -505,8 +505,15 @@ jQuery(document).ready(function ($) {
 
     container.empty();
 
-    // Get first 4 blocks
-    const blocks = data.contents.slice(0, 4);
+    // Are.na's response order is not guaranteed, so sort explicitly.
+    const blocks = data.contents
+      .slice()
+      .sort((a, b) => {
+        const aDate = new Date(a.updated_at || a.added_to_at || a.created_at || 0).getTime();
+        const bDate = new Date(b.updated_at || b.added_to_at || b.created_at || 0).getTime();
+        return bDate - aDate;
+      })
+      .slice(0, 4);
     console.log("Processing blocks:", blocks.length);
 
     blocks.forEach((block, index) => {
@@ -523,8 +530,9 @@ jQuery(document).ready(function ($) {
       // Create arena block URL
       const arenaBlockUrl = `https://www.are.na/block/${block.id}`;
 
-      // Get source URL if available, otherwise use arena block URL
-      const sourceUrl = block.source?.url || arenaBlockUrl;
+      const sourceLink = block.source?.url
+        ? `<a href="${block.source.url}" target="_blank" rel="noopener noreferrer" class="post-source">Original source</a>`
+        : "";
 
       const blockHtml = `
         <div class="imgexhaust-item">
@@ -534,9 +542,10 @@ jQuery(document).ready(function ($) {
             </a>
           </div>
           <div class="post-meta">
-            <a href="${sourceUrl}" target="_blank" rel="noopener noreferrer" class="post-type">
-              ${block.class || "Block"}
-            </a>
+            <span class="post-links">
+              <a href="${arenaBlockUrl}" target="_blank" rel="noopener noreferrer" class="post-type">Are.na block</a>
+              ${sourceLink}
+            </span>
             <span class="post-date">${formattedDate}</span>
           </div>
         </div>

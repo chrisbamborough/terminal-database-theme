@@ -771,6 +771,20 @@ body.page-landing .terminal-container {
   font-weight: bold;
 }
 
+.post-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.post-source {
+  color: #111;
+  font-size: 0.7rem;
+  font-weight: bold;
+  text-decoration: underline;
+}
+
 /* All Writing Posts Grid - Card Layout */
 .all-writing-section {
   margin-top: 3rem;
