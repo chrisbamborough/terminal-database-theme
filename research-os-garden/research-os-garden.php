@@ -8,7 +8,7 @@
 
 if (!defined('ABSPATH')) { exit; }
 
-define('TD_GARDEN_VERSION', '0.3.0');
+define('TD_GARDEN_VERSION', '0.3.1');
 define('TD_GARDEN_SETTINGS', 'td_garden_settings');
 define('TD_GARDEN_ARENA_SNAPSHOT', 'td_garden_arena_snapshot');
 define('TD_GARDEN_PUBLIC_GRAPH', 'td_garden_public_graph');
