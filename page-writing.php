@@ -32,6 +32,7 @@
                 <h2 class="column-header"><a href="#project-collection">latest projects/</a></h2>
                 <div class="column-content">
                     <?php
+                    $featured_project_id = 0;
                     $latest_projects = new WP_Query(array(
                         'posts_per_page' => 1,
                         'post_status' => 'publish',
@@ -41,6 +42,7 @@
                     
                     if ($latest_projects->have_posts()) :
                         while ($latest_projects->have_posts()) : $latest_projects->the_post();
+                            $featured_project_id = get_the_ID();
                     ?>
                         <div class="featured-post">
                             <?php if (has_post_thumbnail()) : ?>
@@ -116,6 +118,7 @@
                 <?php
                 $project_posts = new WP_Query(array(
                     'posts_per_page' => -1,
+                    'post__not_in' => $featured_project_id ? array($featured_project_id) : array(),
                     'post_status' => 'publish',
                     'orderby' => 'date',
                     'order' => 'DESC'
