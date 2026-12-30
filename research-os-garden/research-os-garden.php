@@ -223,9 +223,8 @@ function td_garden_build_arena_snapshot() {
                 'id' => 'membership:' . $channel['id'] . ':' . $paper['id'],
                 'source' => 'topic:' . $channel['id'],
                 'target' => 'paper:' . $paper['id'],
-                'type' => 'membership', 'predicate' => 'curates',
+                'type' => 'membership',
                 'position' => (int) $position,
-                'description' => 'Are.na topic membership used for curation; it does not assert a factual research relationship.',
             );
         }
         $topics[$channel['id']] = $topic;
