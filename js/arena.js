@@ -115,51 +115,53 @@ jQuery(document).ready(function ($) {
             title: recentBlock?.title,
             description: recentBlock?.description,
           });
-          displayTickerContent(data, recentBlock);
+          displayTickerContent(data);
           resolve(data);
         })
         .catch((error) => {
           console.error("Error fetching ticker Arena data:", error);
           const tickerText = $("#arena-ticker-text");
           if (tickerText.length) {
-            tickerText.text("Click to explore Are.na feed");
+            const fallback = $('<span class="ticker-sequence"><span class="ticker-item">Click to explore Are.na</span></span>');
+            tickerText.empty().append(fallback, fallback.clone().attr("aria-hidden", "true"));
           }
           reject(error);
         });
     });
   }
 
-  // Display ticker content - simplified since we get newest first
-  function displayTickerContent(data, recentBlock) {
-    const tickerText = $("#arena-ticker-text");
+  // Display two identical sequences for a continuous, gap-free marquee.
+  function displayTickerContent(data) {
+    const ticker = $("#arena-ticker-text");
 
     if (!data || !data.contents || data.contents.length === 0) {
-      tickerText.text("Click to explore Are.na feed");
+      ticker.html('<span class="ticker-sequence"><span class="ticker-item">Click to explore Are.na</span></span>');
       return;
     }
 
-    const blockToDisplay = recentBlock || data.contents[0];
+    const items = data.contents
+      .slice()
+      .sort((a, b) => {
+        const aDate = new Date(a.updated_at || a.added_to_at || a.created_at || 0).getTime();
+        const bDate = new Date(b.updated_at || b.added_to_at || b.created_at || 0).getTime();
+        return bDate - aDate;
+      })
+      .map((block) => block.description || block.title || (block.class === "Text" ? block.content : ""))
+      .map((text) => String(text || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())
+      .filter(Boolean)
+      .slice(0, 8)
+      .map((text) => text.length > 120 ? `${text.substring(0, 117)}…` : text);
 
-    if (
-      blockToDisplay &&
-      (blockToDisplay.description ||
-        blockToDisplay.title ||
-        (blockToDisplay.content && blockToDisplay.class === "Text"))
-    ) {
-      let tickerContent = "";
+    if (!items.length) items.push("Explore the latest additions on Are.na");
 
-      if (blockToDisplay.description) {
-        tickerContent = blockToDisplay.description;
-      } else if (blockToDisplay.title) {
-        tickerContent = blockToDisplay.title;
-      } else if (blockToDisplay.content && blockToDisplay.class === "Text") {
-        tickerContent = blockToDisplay.content.substring(0, 100) + "...";
-      }
-
-      tickerText.text(`Latest from Are.na: ${tickerContent}`);
-    } else {
-      tickerText.text("Click to explore Are.na feed");
-    }
+    const sequence = $('<span class="ticker-sequence" aria-hidden="true"></span>');
+    items.forEach((text) => {
+      $("<span></span>").addClass("ticker-item").text(text).appendTo(sequence);
+    });
+    sequence.attr("aria-hidden", "false");
+    const duplicate = sequence.clone().attr("aria-hidden", "true");
+    ticker.empty().append(sequence, duplicate);
+    ticker.css("--ticker-duration", `${Math.max(32, items.join(" ").length * 0.16)}s`);
   }
 
   // Load main arena feed (for arena page)

@@ -903,6 +903,7 @@ body.page-landing .terminal-container {
 
 /* Arena Ticker Styles */
 .arena-ticker {
+  display: block;
   background: #fff;
   color: #111;
   border-top: 1px solid #111;
@@ -916,27 +917,42 @@ body.page-landing .terminal-container {
   font-weight: bold;
   position: relative;
   margin: 1rem 0; /* Keep equal margins */
+  text-decoration: none;
 }
 
 .ticker-content {
-  display: inline-block;
-  animation: scroll-left 30s linear infinite;
+  display: flex;
+  width: max-content;
+  animation: scroll-left var(--ticker-duration, 40s) linear infinite;
+  will-change: transform;
 }
 
 @keyframes scroll-left {
   0% {
-    transform: translate3d(20%, 0, 0); /* Start off-screen right */
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translate3d(-100%, 0, 0); /* End off-screen left */
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
-.ticker-text {
-  display: inline-block;
+.ticker-sequence {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3rem;
+  padding-right: 3rem;
+}
+
+.ticker-item {
+  flex: none;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding-right: 100vw; /* Add space so text loops seamlessly */
+}
+
+.ticker-item::after {
+  content: " ◆";
+  margin-left: 3rem;
 }
 
 .arena-ticker:hover {
@@ -967,7 +983,13 @@ body.page-landing .terminal-container {
   }
 
   .ticker-content {
-    animation: scroll-left 30s linear infinite;
+    animation-name: scroll-left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-content {
+    animation-play-state: paused;
   }
 }
 

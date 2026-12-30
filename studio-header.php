@@ -79,11 +79,11 @@ $is_tag = is_tag();
     <?php endif; ?>
 </div>
 
-<div class="arena-ticker" onclick="window.location.href='<?php echo esc_url(home_url('/arena/')); ?>'" style="cursor: pointer;">
-    <div class="ticker-content">
-        <span class="ticker-text" id="arena-ticker-text" data-channel="journal-1ba-xnkifpm">Loading latest from Are.na...</span>
-    </div>
-</div>
+<a class="arena-ticker" href="<?php echo esc_url(home_url('/arena/')); ?>" aria-label="Open the visual blog">
+    <span class="ticker-content" id="arena-ticker-text" data-channel="journal-1ba-xnkifpm">
+        <span class="ticker-sequence"><span class="ticker-item">Loading latest from Are.na…</span></span>
+    </span>
+</a>
 
 <div class="studio-header-bar">
     <div class="ascii-title" tabindex="0" style="cursor:pointer;">
