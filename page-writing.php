@@ -1,6 +1,6 @@
 <?php
 /**
- * Template for displaying the Writing page
+ * Project-led Studio homepage and legacy Writing page.
  * 
  * @package Terminal_Database
  */
@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <?php wp_head(); ?>
 </head>
-<body <?php body_class('writing-page'); ?>>
+<body <?php body_class(is_front_page() ? 'writing-page studio-home-page' : 'writing-page'); ?>>
 <?php wp_body_open(); ?>
 
 <div class="terminal-container">
@@ -25,39 +25,22 @@
     <!-- Page Content -->
     <div class="page-content" id="writing-content">
         <?php
-        // Build the writing category list once so the preview box and the collection stay aligned.
-        $writing_cat = get_category_by_slug('writing');
-        $writing_cat_ids = array();
-
-        if ($writing_cat) {
-            $writing_cat_ids[] = $writing_cat->term_id;
-
-            $child_cats = get_categories(array(
-                'child_of' => $writing_cat->term_id,
-                'hide_empty' => false
-            ));
-
-            foreach ($child_cats as $child_cat) {
-                $writing_cat_ids[] = $child_cat->term_id;
-            }
-        }
         ?>
         <div class="writing-grid">
-            <!-- Articles Column -->
+            <!-- Latest project -->
             <div class="writing-column">
-                <h2 class="column-header"><a href="#writing-collection">latest writing/</a></h2>
+                <h2 class="column-header"><a href="#project-collection">latest projects/</a></h2>
                 <div class="column-content">
                     <?php
-                    $latest_writing = new WP_Query(array(
-                        'category__in' => $writing_cat_ids,
+                    $latest_projects = new WP_Query(array(
                         'posts_per_page' => 1,
                         'post_status' => 'publish',
                         'orderby' => 'date',
                         'order' => 'DESC'
                     ));
                     
-                    if ($latest_writing->have_posts()) :
-                        while ($latest_writing->have_posts()) : $latest_writing->the_post();
+                    if ($latest_projects->have_posts()) :
+                        while ($latest_projects->have_posts()) : $latest_projects->the_post();
                     ?>
                         <div class="featured-post">
                             <?php if (has_post_thumbnail()) : ?>
@@ -84,7 +67,7 @@
                     ?>
                 </div>
                 <div class="column-footer">
-                    <a href="#writing-collection" class="view-all-link">Visit the writing collection/</a>
+                    <a href="#project-collection" class="view-all-link">View all projects/</a>
                 </div>
             </div>
 
@@ -126,29 +109,27 @@
             </div>
         </div>
 
-        <!-- Writing Collection Section -->
-        <div class="all-writing-section" id="writing-collection">
-            <h2 class="section-header">Writing Collection</h2>
+        <!-- Project archive -->
+        <div class="all-writing-section" id="project-collection">
+            <h2 class="section-header">Project Archive</h2>
             <div class="writing-posts-grid">
                 <?php
-                // Query all posts in writing category and its children
-                $writing_posts = new WP_Query(array(
-                    'category__in' => $writing_cat_ids,
+                $project_posts = new WP_Query(array(
                     'posts_per_page' => -1,
                     'post_status' => 'publish',
                     'orderby' => 'date',
                     'order' => 'DESC'
                 ));
                 
-                if ($writing_posts->have_posts()) :
-                    while ($writing_posts->have_posts()) : $writing_posts->the_post();
+                if ($project_posts->have_posts()) :
+                    while ($project_posts->have_posts()) : $project_posts->the_post();
                         $post_categories = get_the_category();
                         $main_category = !empty($post_categories) ? $post_categories[0] : null;
                         $post_tags = get_the_tags();
                 ?>
                     <div class="writing-post-card">
                         <div class="card-header">
-                            <span class="category-label"><?php echo $main_category ? esc_html($main_category->name) : 'writing'; ?>/</span>
+                            <span class="category-label"><?php echo $main_category ? esc_html($main_category->name) : 'project'; ?>/</span>
                         </div>
                         
                         <?php if (has_post_thumbnail()) : ?>
@@ -193,7 +174,7 @@
                 else:
                 ?>
                     <div class="no-posts">
-                        <p>No writing posts found.</p>
+                        <p>No projects found.</p>
                     </div>
                 <?php
                 endif;

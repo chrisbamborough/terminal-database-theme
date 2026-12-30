@@ -1,132 +1,94 @@
 jQuery(document).ready(function ($) {
-  // **COMMENT OUT OR REMOVE THIS ENTIRE SECTION**
-  // CATEGORY MENU LINK FILTERING
-  // $(".studio-category-link").on("click", function (e) {
-  //   e.preventDefault();
-  //   $(".studio-category-link").removeClass("active");
-  //   $(this).addClass("active");
-
-  //   // Clear tag dropdown
-  //   $("#tag-filter").val("");
-
-  //   const catSlug = $(this).data("cat-id");
-  //   $(".terminal-table tbody tr").each(function () {
-  //     const rowCat = $(this).data("category");
-  //     if (!catSlug || rowCat === catSlug) {
-  //       $(this).show();
-  //     } else {
-  //       $(this).hide();
-  //     }
-  //   });
-  // });
-
-  // TAG DROPDOWN FILTERING
-  $("#tag-filter").on("change", function () {
-    $(".studio-category-link").removeClass("active");
-    const selectedTag = $(this).val();
-    $(".terminal-table tbody tr").each(function () {
-      const rowTags = ($(this).data("tags") || "").split(" ");
-      if (!selectedTag || rowTags.includes(selectedTag)) {
-        $(this).show();
-      } else {
-        $(this).hide();
-      }
+  const $index = $(".database-container");
+  if ($index.length) {
+    const $rows = $index.find(".terminal-entry-row");
+    const $search = $index.find(".terminal-search");
+    const $media = $index.find("#media-filter");
+    const $interest = $index.find("#interest-filter");
+    const $results = $index.find(".terminal-results");
+    const $clear = $index.find(".terminal-clear");
+    const $empty = $index.find(".terminal-empty");
+    const $tbody = $index.find(".terminal-table tbody");
+    const params = new URLSearchParams(window.location.search);
+    const state = {
+      query: params.get("q") || "",
+      media: params.get("media") || "",
+      interest: params.get("interest") || "",
+      sort: Number(params.get("sort") || 3),
+      order: params.get("order") === "asc" ? "asc" : "desc",
+    };
+    const collator = new Intl.Collator(undefined, {
+      numeric: true,
+      sensitivity: "base",
     });
-  });
 
-  // SEARCH FILTER (optional, keep if you want)
-  $(".terminal-search").on("input", function () {
-    const searchTerm = $(this).val().toLowerCase();
-    $(".terminal-table tbody tr").each(function () {
-      const rowText = $(this).text().toLowerCase();
-      if (rowText.includes(searchTerm)) {
-        $(this).show();
-      } else {
-        $(this).hide();
-      }
-    });
-    // Reset filters
-    $(".studio-category-link").removeClass("active");
-    $("#tag-filter").val("");
-  });
+    $search.val(state.query);
+    $media.val(state.media);
+    $interest.val(state.interest);
 
-  // Sort functionality
-  $(".terminal-sort").click(function () {
-    const column = $(this).data("column");
-    const direction = $(this).hasClass("asc") ? "desc" : "asc";
-
-    // Reset all sort indicators
-    $(".terminal-sort").removeClass("asc desc");
-    $(this).addClass(direction);
-
-    sortTable(column, direction);
-  });
-
-  // Simple search functionality
-  $(".terminal-search").on("input", function () {
-    const searchTerm = $(this).val().toLowerCase();
-    filterTable(searchTerm);
-
-    // Reset category filter when searching
-    $("#category-filter").val("");
-  });
-
-  // Category filter functionality
-  $("#category-filter").change(function () {
-    const category = $(this).val();
-
-    // Clear search when using category filter
-    $(".terminal-search").val("");
-
-    if (category === "") {
-      $(".terminal-table tbody tr").show();
-    } else {
-      $(".terminal-table tbody tr").hide();
-      $('.terminal-table tbody tr[data-category="' + category + '"]').show();
+    function syncUrl() {
+      const next = new URLSearchParams(window.location.search);
+      ["q", "media", "interest", "sort", "order"].forEach((key) => next.delete(key));
+      if (state.query) next.set("q", state.query);
+      if (state.media) next.set("media", state.media);
+      if (state.interest) next.set("interest", state.interest);
+      if (state.sort !== 3) next.set("sort", state.sort);
+      if (state.order !== "desc") next.set("order", state.order);
+      const query = next.toString();
+      history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
     }
-  });
 
-  // Tag filter functionality
-  $("#tag-filter").on("change", function () {
-    const selectedTag = $(this).val();
-
-    if (selectedTag === "") {
-      // Show all rows if "All Tags" is selected
-      $(".terminal-table tbody tr").show();
-    } else {
-      // Filter rows based on tag
-      $(".terminal-table tbody tr").each(function () {
-        const rowTags = $(this).data("tags");
-
-        if (rowTags && rowTags.includes(selectedTag)) {
-          $(this).show();
-        } else {
-          $(this).hide();
-        }
+    function sortRows() {
+      const rows = $rows.toArray().sort((a, b) => {
+        const aText = $(a).children("td").eq(state.sort).text().trim();
+        const bText = $(b).children("td").eq(state.sort).text().trim();
+        const comparison = collator.compare(aText, bText);
+        return state.order === "asc" ? comparison : -comparison;
+      });
+      $tbody.prepend(rows);
+      $index.find(".terminal-sort").each(function () {
+        const active = Number($(this).data("column")) === state.sort;
+        const direction = active ? (state.order === "asc" ? "ascending" : "descending") : "none";
+        $(this).attr("aria-sort", direction);
+        $(this).find(".sort-indicator").text(active ? (state.order === "asc" ? "↑" : "↓") : "↕");
       });
     }
-  });
 
-  // Also make sure category filter is working
-  $("#category-filter").on("change", function () {
-    const selectedCategory = $(this).val();
-
-    if (selectedCategory === "") {
-      // Show all rows if "All Categories" is selected
-      $(".terminal-table tbody tr").show();
-    } else {
-      // Filter rows based on category
-      $(".terminal-table tbody tr").each(function () {
-        const rowCategory = $(this).data("category");
-
-        if (rowCategory === selectedCategory) {
-          $(this).show();
-        } else {
-          $(this).hide();
-        }
+    function applyView() {
+      const query = state.query.trim().toLocaleLowerCase();
+      let visible = 0;
+      $rows.each(function () {
+        const $row = $(this);
+        const tags = String($row.attr("data-tags") || "").split(/\s+/).filter(Boolean);
+        const matches = (!query || $row.text().toLocaleLowerCase().includes(query)) &&
+          (!state.media || $row.attr("data-category") === state.media) &&
+          (!state.interest || tags.includes(state.interest));
+        $row.prop("hidden", !matches).toggle(matches);
+        if (matches) visible += 1;
       });
+      $results.text(`${visible} of ${$rows.length} ${$rows.length === 1 ? "entry" : "entries"}`);
+      $empty.prop("hidden", visible !== 0).toggle(visible === 0);
+      $clear.prop("hidden", !(state.query || state.media || state.interest));
+      sortRows();
+      syncUrl();
     }
-  });
+
+    $search.on("input", function () { state.query = $(this).val(); applyView(); });
+    $media.on("change", function () { state.media = $(this).val(); applyView(); });
+    $interest.on("change", function () { state.interest = $(this).val(); applyView(); });
+    $clear.on("click", function () {
+      state.query = ""; state.media = ""; state.interest = "";
+      $search.val(""); $media.val(""); $interest.val("");
+      $search.trigger("focus"); applyView();
+    });
+    $index.find(".terminal-sort button").on("click", function () {
+      const column = Number($(this).closest("th").data("column"));
+      if (state.sort === column) state.order = state.order === "asc" ? "desc" : "asc";
+      else { state.sort = column; state.order = "asc"; }
+      applyView();
+    });
+    applyView();
+  }
 
   // Simplified image hover functionality - always position next to mouse
   $(".terminal-table tr.has-image").on({
@@ -195,36 +157,6 @@ jQuery(document).ready(function ($) {
     },
   });
 
-  function sortTable(column, direction) {
-    const rows = $(".terminal-table tbody tr").toArray();
-
-    rows.sort(function (a, b) {
-      const aText = $(a).find("td").eq(column).text().toLowerCase();
-      const bText = $(b).find("td").eq(column).text().toLowerCase();
-
-      if (direction === "asc") {
-        return aText.localeCompare(bText);
-      } else {
-        return bText.localeCompare(aText);
-      }
-    });
-
-    $.each(rows, function (index, row) {
-      $(".terminal-table tbody").append(row);
-    });
-  }
-
-  function filterTable(searchTerm) {
-    $(".terminal-table tbody tr").each(function () {
-      const rowText = $(this).text().toLowerCase();
-      if (rowText.includes(searchTerm)) {
-        $(this).show();
-      } else {
-        $(this).hide();
-      }
-    });
-  }
-
   // Name animation for landing page
   if (
     document.getElementById("first-name") &&
@@ -275,49 +207,7 @@ jQuery(document).ready(function ($) {
     });
   }
 
-  $(".terminal-table th").on("click", function () {
-    var table = $(this).closest("table.terminal-table");
-    var tbody = table.find("tbody");
-    var rows = tbody.find("tr").toArray();
-    var colIndex = $(this).index();
-    var isAsc = $(this).hasClass("sorted-asc");
-
-    // Remove sort classes from all headers and reset indicators
-    table.find("th").removeClass("sorted-asc sorted-desc");
-    table.find(".sort-indicator").text("▲▼");
-
-    // Sort rows
-    rows.sort(function (a, b) {
-      var aText = $(a).find("td").eq(colIndex).text().toLowerCase();
-      var bText = $(b).find("td").eq(colIndex).text().toLowerCase();
-      if (aText < bText) return isAsc ? 1 : -1;
-      if (aText > bText) return isAsc ? -1 : 1;
-      return 0;
-    });
-
-    // Toggle sort direction class and indicator
-    if (isAsc) {
-      $(this).addClass("sorted-desc");
-      $(this).find(".sort-indicator").text("▼");
-    } else {
-      $(this).addClass("sorted-asc");
-      $(this).find(".sort-indicator").text("▲");
-    }
-
-    // Append sorted rows
-    $.each(rows, function (i, row) {
-      tbody.append(row);
-    });
-  });
-
   $(".ascii-title").on("click", function () {
-    // Remove active state from all category links
     $(".studio-category-link").removeClass("active");
-    // Reset tag dropdown
-    $("#tag-filter").val("");
-    // Clear search box
-    $(".terminal-search").val("");
-    // Show all table rows
-    $(".terminal-table tbody tr").show();
   });
 });

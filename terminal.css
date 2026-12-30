@@ -94,11 +94,28 @@ h6,
 .terminal-controls {
   margin-bottom: 1.5rem;
   display: flex;
+  align-items: flex-end;
   gap: 1rem;
 }
 
+.terminal-control {
+  display: flex;
+  flex: 0 1 14rem;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.terminal-control--search {
+  flex: 1 1 24rem;
+}
+
 .terminal-search {
-  flex: 1;
+  width: 100%;
   background-color: transparent;
   border: none;
   outline: none;
@@ -121,9 +138,8 @@ h6,
   opacity: 0.7;
 }
 
-.terminal-filter,
-#category-filter,
-#tag-filter {
+.terminal-filter {
+  width: 100%;
   background-color: #fff;
   color: #111;
   border: 1px solid #111;
@@ -136,20 +152,43 @@ h6,
   box-shadow: none;
 }
 
-.terminal-filter option,
-#category-filter option,
-#tag-filter option {
+.terminal-filter option {
   background-color: #fff;
   color: #111;
   font-weight: bold;
 }
 
-.terminal-filter:focus,
-#category-filter:focus,
-#tag-filter:focus {
+.terminal-filter:focus {
   border-color: #111;
   box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
   outline: none;
+}
+
+.terminal-clear {
+  flex: 0 0 auto;
+  padding: 0.55rem 0;
+  border: 0;
+  border-bottom: 1px solid #111;
+  background: transparent;
+  color: #111;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.terminal-clear:hover,
+.terminal-clear:focus-visible {
+  background: #111;
+  color: #fff;
+  outline: none;
+}
+
+.terminal-results {
+  min-height: 1.5em;
+  margin: -0.75rem 0 0.75rem;
+  font-family: "JetBrains Mono", "Courier New", monospace;
+  font-size: 12px;
+  text-transform: uppercase;
 }
 
 .terminal-table {
@@ -172,6 +211,27 @@ h6,
   border: none;
   border-bottom: 2px solid #111;
   display: table-cell;
+}
+
+.terminal-table th button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.terminal-table th button:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
+
+.terminal-empty td {
+  padding: 2rem 10px;
+  font-family: "JetBrains Mono", "Courier New", monospace;
 }
 
 .terminal-table th .sort-indicator {

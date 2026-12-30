@@ -4,7 +4,7 @@ function terminal_database_enqueue_styles() {
     wp_enqueue_style('parent-style', get_template_directory_uri() . '/style.css');
     wp_enqueue_style('terminal-style', get_stylesheet_directory_uri() . '/terminal.css');
     wp_enqueue_style('terminal-mobile', get_stylesheet_directory_uri() . '/mobile.css', array('terminal-style'), null, 'all and (max-width: 900px)');
-    wp_enqueue_script('terminal-script', get_stylesheet_directory_uri() . '/js/terminal.js', array('jquery'), '1.0', true);
+    wp_enqueue_script('terminal-script', get_stylesheet_directory_uri() . '/js/terminal.js', array('jquery'), filemtime(get_stylesheet_directory() . '/js/terminal.js'), true);
     
     // Enqueue studio header JavaScript
     wp_enqueue_script(
@@ -85,40 +85,49 @@ function terminal_database_shortcode() {
     ob_start();
     ?>
     <div class="database-container">
-        <!-- Add search bar, category filter, and tag filter -->
         <div class="terminal-controls">
-            <input type="text" class="terminal-search" placeholder="Search...">
-            
-            <!-- Category Filter -->
-            <!-- <select id="category-filter" class="terminal-filter">
-                <option value="">All Categories</option>
+            <label class="terminal-control terminal-control--search">
+                <span>Search</span>
+                <input type="search" class="terminal-search" placeholder="Search the index…" autocomplete="off">
+            </label>
+
+            <label class="terminal-control">
+                <span>Media</span>
+                <select id="media-filter" class="terminal-filter">
+                <option value="">All media</option>
                 <?php
-                $categories = get_categories();
+                $categories = get_categories(array('hide_empty' => true));
                 foreach ($categories as $category) {
                     echo '<option value="' . esc_attr($category->slug) . '">' . esc_html($category->name) . '</option>';
                 }
                 ?>
-            </select> -->
+                </select>
+            </label>
 
-            <!-- Tag Filter -->
-            <select id="tag-filter" class="terminal-filter">
-                <option value="">All Tags</option>
+            <label class="terminal-control">
+                <span>Interests</span>
+                <select id="interest-filter" class="terminal-filter">
+                <option value="">All interests</option>
                 <?php
-                $tags = get_tags();
+                $tags = get_tags(array('hide_empty' => true));
                 foreach ($tags as $tag) {
                     echo '<option value="' . esc_attr($tag->slug) . '">' . esc_html($tag->name) . '</option>';
                 }
                 ?>
-            </select>
+                </select>
+            </label>
+            <button type="button" class="terminal-clear" hidden>Clear filters</button>
         </div>
+
+        <p class="terminal-results" aria-live="polite"></p>
 
         <table class="terminal-table">
             <thead>
                 <tr>
-                    <th class="terminal-sort gridlite-heading" data-column="1">NAME <span class="sort-indicator">▲▼</span></th>
-                    <th class="terminal-sort gridlite-heading" data-column="1">MEDIA <span class="sort-indicator">▲▼</span></th>
-                    <th class="terminal-sort gridlite-heading" data-column="3">INTEREST <span class="sort-indicator">▲▼</span></th>
-                    <th class="terminal-sort gridlite-heading" data-column="2">DATE <span class="sort-indicator">▲▼</span></th>
+                    <th class="terminal-sort gridlite-heading" data-column="0" aria-sort="none"><button type="button">NAME <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                    <th class="terminal-sort gridlite-heading" data-column="1" aria-sort="none"><button type="button">MEDIA <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                    <th class="terminal-sort gridlite-heading" data-column="2" aria-sort="none"><button type="button">INTEREST <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+                    <th class="terminal-sort gridlite-heading" data-column="3" aria-sort="none"><button type="button">DATE <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
                 </tr>
             </thead>
             
@@ -167,9 +176,9 @@ function terminal_database_shortcode() {
                         
                         $row_class = $has_image ? 'has-image' : '';
                         ?>
-                        <tr data-category="<?php echo esc_attr($category_slug); ?>" 
+                        <tr data-category="<?php echo esc_attr($category_slug); ?>"
                             data-tags="<?php echo esc_attr($tags_data); ?>" 
-                            class="<?php echo $row_class; ?>" 
+                            class="terminal-entry-row <?php echo esc_attr($row_class); ?>"
                             <?php if ($has_image) : ?>
                             data-image="<?php echo esc_attr($image_url); ?>"
                             <?php endif; ?>>
@@ -190,6 +199,7 @@ function terminal_database_shortcode() {
                 
                 wp_reset_postdata();
                 ?>
+                <tr class="terminal-empty" hidden><td colspan="4">No entries match the current search and filters.</td></tr>
             </tbody>
         </table>
     </div>

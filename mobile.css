@@ -126,6 +126,13 @@
     gap: 0.7rem;
     width: 100%;
   }
+  .studio-database-page .terminal-control {
+    flex: none;
+    width: 100%;
+  }
+  .studio-database-page .terminal-clear {
+    align-self: flex-start;
+  }
   .studio-database-page .terminal-search {
     order: 1;
     width: 100%;
