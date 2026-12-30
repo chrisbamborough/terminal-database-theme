@@ -201,7 +201,7 @@ jQuery(document).ready(function ($) {
         '<div class="imgexhaust-item"><div class="post-title">Loading...</div></div>'
       );
 
-      const apiUrl = `https://api.are.na/v2/channels/${channelSlug}?per=10`;
+      const apiUrl = `https://api.are.na/v2/channels/${channelSlug}?per=100`;
       console.log("Making request to:", apiUrl);
 
       fetch(apiUrl)
@@ -505,22 +505,20 @@ jQuery(document).ready(function ($) {
       return;
     }
 
-    container.empty();
+    const blocks = data.contents.slice();
+    let currentOrder = [];
+    let resizeTimer = null;
 
-    // Are.na's response order is not guaranteed, so sort explicitly.
-    const blocks = data.contents
-      .slice()
-      .sort((a, b) => {
-        const aDate = new Date(a.updated_at || a.added_to_at || a.created_at || 0).getTime();
-        const bDate = new Date(b.updated_at || b.added_to_at || b.created_at || 0).getTime();
-        return bDate - aDate;
-      })
-      .slice(0, 4);
-    console.log("Processing blocks:", blocks.length);
+    function shuffle(items) {
+      const shuffled = items.slice();
+      for (let index = shuffled.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+      }
+      return shuffled;
+    }
 
-    blocks.forEach((block, index) => {
-      console.log(`Processing block ${index}:`, block);
-
+    function createBlock(block) {
       const createdDate = new Date(block.created_at);
       const formattedDate = createdDate
         .toLocaleDateString("en-US", {
@@ -536,7 +534,7 @@ jQuery(document).ready(function ($) {
         ? `<a href="${block.source.url}" target="_blank" rel="noopener noreferrer" class="post-source">Original source</a>`
         : "";
 
-      const blockHtml = `
+      return `
         <div class="imgexhaust-item">
           <div class="post-title">
             <a href="${arenaBlockUrl}" target="_blank" rel="noopener noreferrer">
@@ -552,9 +550,33 @@ jQuery(document).ready(function ($) {
           </div>
         </div>
       `;
+    }
 
-      container.append(blockHtml);
-    });
+    function fitBlocks(reshuffle = false) {
+      if (reshuffle || !currentOrder.length) currentOrder = shuffle(blocks);
+      container.empty();
+
+      const availableHeight = container[0].clientHeight;
+      for (const block of currentOrder) {
+        const item = $(createBlock(block)).appendTo(container);
+        if (availableHeight > 0 && container[0].scrollHeight > availableHeight) {
+          item.remove();
+          break;
+        }
+      }
+
+      // A collapsed development layout should still expose useful content.
+      if (!container.children().length && currentOrder.length) {
+        container.append(createBlock(currentOrder[0]));
+      }
+    }
+
+    requestAnimationFrame(() => requestAnimationFrame(() => fitBlocks(true)));
+    window.setInterval(() => fitBlocks(true), 60000);
+    new ResizeObserver(() => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => fitBlocks(false), 100);
+    }).observe(container[0]);
 
     console.log("Imgexhaust content display complete");
   }
